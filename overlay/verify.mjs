@@ -89,10 +89,16 @@ accessSync(path.join(runtime, 'prebuilds/linux-x64/runtime.node'));
 accessSync(path.join(runtime, 'ripgrep/bin/linux-x64/rg'), constants.X_OK);
 // The built-in extension's own SDK copy: its JavaScript survives packaging only with the
 // customized build/.moduleignore; the native module and ripgrep are materialized afterwards.
-const extensionSdk = path.join(copilotDir, 'node_modules/@github/copilot/sdk');
-accessSync(path.join(extensionSdk, 'index.js'));
-accessSync(path.join(extensionSdk, 'prebuilds/linux-x64/runtime.node'));
-accessSync(path.join(extensionSdk, 'ripgrep/bin/linux-x64/rg'), constants.X_OK);
+// 1.150 removed the extension-host Copilot CLI provider together with this dependency
+// (microsoft/vscode ed11f8d1a), so only releases that still declare it ship the copy.
+if (copilot.dependencies?.['@github/copilot']) {
+	const extensionSdk = path.join(copilotDir, 'node_modules/@github/copilot/sdk');
+	accessSync(path.join(extensionSdk, 'index.js'));
+	accessSync(path.join(extensionSdk, 'prebuilds/linux-x64/runtime.node'));
+	accessSync(path.join(extensionSdk, 'ripgrep/bin/linux-x64/rg'), constants.X_OK);
+} else {
+	assert.ok(!existsSync(path.join(copilotDir, 'node_modules/@github/copilot')), 'Copilot ships an SDK copy it no longer declares');
+}
 for (const application of [app, remoteServer]) {
 	assert.deepEqual(json(path.join(application, 'product.json')).extensionEnabledApiProposals['openai.chatgpt'], ['chatSessionsProvider', 'languageModelProxy'], 'Codex proposed APIs');
 	const verifierDir = path.join(application, 'node_modules/@vscode/vsce-sign');
