@@ -73,10 +73,11 @@ jobs:
         env:
           UPSTREAM_TAG: ${{ needs.plan.outputs.tag }}
           UPSTREAM_COMMIT: ${{ needs.plan.outputs.commit }}
-          # Upstream's sysroot download calls the GitHub API, which rate-limits anonymous
-          # requests from shared runners with 403s. It sends GITHUB_TOKEN as Basic auth,
-          # so pass this job's read-only token in that form.
-          GITHUB_TOKEN: x-access-token:${{ github.token }}
+          # Upstream's sysroot and ripgrep downloads call the GitHub API, which rate-limits
+          # anonymous requests from shared runners with 403s. Both read GITHUB_TOKEN: the
+          # sysroot script as Basic base64(token), ripgrep as `token <token>`, so it must
+          # be the bare token (an x-access-token: prefix makes ripgrep get 401).
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Install the Debian package on Ubuntu
         run: |
           # The package is built inside Arch; resolve its dependencies against a real Ubuntu.
